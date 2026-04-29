@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="日記">
+<meta name="theme-color" content="#1a1a2e">
+<title>三宅日記</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Shippori+Mincho:wght@400;600;700&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1208;
+    --paper: #faf6f0;
+    --paper2: #f3ede3;
+    --accent: #8b3a2a;
+    --accent2: #c9602d;
+    --gold: #c9a227;
+    --muted: #8a7d6b;
+    --border: #d4c9b8;
+    --shadow: rgba(26,18,8,0.12);
+    --past: #2a4a6b;
+    --past-bg: #eef3f8;
+    --past-border: #b8cfdf;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%; width: 100%;
+    overflow: hidden;
+    background: var(--ink);
+    font-family: 'Noto Serif JP', serif;
+    color: var(--ink);
+  }
+
+  /* ── SETUP SCREEN ── */
+  #setup-screen {
+    position: fixed; inset: 0;
+    background: var(--ink);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 32px;
+    z-index: 100;
+    gap: 24px;
+  }
+  #setup-screen.hidden { display: none; }
+
+  .setup-logo {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 48px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  .setup-sub {
+    font-size: 13px;
+    color: #7a6a50;
+    letter-spacing: 0.12em;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .setup-card {
+    background: #211c14;
+    border: 1px solid #3a3020;
+    border-radius: 16px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .setup-label {
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .setup-hint {
+    font-size: 11px;
+    color: #5a5040;
+    margin-top: 4px;
+    line-height: 1.6;
+  }
+  .setup-input {
+    width: 100%;
+    background: #16120c;
+    border: 1px solid #3a3020;
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: #e8d8b8;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .setup-input:focus { border-color: var(--gold); }
+  .setup-input::placeholder { color: #3a3020; }
+
+  .setup-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 16px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .setup-btn:active { background: var(--accent2); transform: scale(0.98); }
+
+  .setup-help {
+    font-size: 11px;
+    color: #5a5040;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .setup-help a { color: var(--gold); text-decoration: none; }
+
+  /* ── MAIN APP ── */
+  #app {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    background: var(--paper);
+    overflow: hidden;
+  }
+  #app.hidden { display: none; }
+
+  /* Header */
+  .app-header {
+    background: var(--ink);
+    padding: env(safe-area-inset-top, 12px) 20px 14px;
+    padding-top: max(env(safe-area-inset-top), 12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .header-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: 0.12em;
+  }
+  .header-date {
+    font-size: 11px;
+    color: #6a5a40;
+    letter-spacing: 0.1em;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .settings-btn {
+    background: none; border: none;
+    color: #5a4a30; font-size: 20px;
+    cursor: pointer; padding: 4px;
+    line-height: 1;
+  }
+
+  /* Tab bar */
+  .tab-bar {
+    display: flex;
+    background: #131008;
+    border-bottom: 1px solid #2a2010;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 4px;
+    background: none;
+    border: none;
+    color: #5a4a30;
+    font-size: 11px;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .tab-btn.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+  .tab-btn span { display: block; font-size: 16px; margin-bottom: 2px; }
+
+  /* Scrollable content */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0;
+  }
+
+  /* ── TODAY TAB ── */
+  .today-wrap { padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; }
+
+  .today-date-label {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .entry-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+  .entry-card-header {
+    background: var(--paper2);
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .entry-card-icon { font-size: 18px; }
+  .entry-card-title-input {
+    flex: 1;
+    border: none; outline: none;
+    background: transparent;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    min-width: 0;
+  }
+  .entry-card-title-input::placeholder { color: #c0b5a5; }
+
+  .memo-area {
+    padding: 14px 16px;
+    min-height: 180px;
+    display: flex;
+  }
+  .memo-textarea {
+    flex: 1;
+    border: none; outline: none;
+    resize: none;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--ink);
+    background: transparent;
+    min-height: 160px;
+  }
+  .memo-textarea::placeholder { color: #c8bfb4; }
+
+  .save-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    box-shadow: 0 4px 16px rgba(139,58,42,0.3);
+  }
+  .save-btn:active { background: var(--accent2); transform: scale(0.98); }
+  .save-btn:disabled { background: #c0b0a0; box-shadow: none; }
+
+  /* ── PAST SECTION ── */
+  .past-section {
+    background: var(--past-bg);
+    border: 1px solid var(--past-border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .past-section-header {
+    background: var(--past);
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .past-section-header span { font-size: 16px; }
+  .past-section-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 13px;
+    color: #c8dff0;
+    letter-spacing: 0.08em;
+    flex: 1;
+  }
+  .past-year-badge {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: #6a9fc0;
+    background: rgba(0,0,0,0.25);
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+
+  .past-entry {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--past-border);
+  }
+  .past-entry:last-child { border-bottom: none; }
+  .past-entry-meta {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--past);
+    opacity: 0.6;
+    margin-bottom: 4px;
+  }
+  .past-entry-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--past);
+    margin-bottom: 4px;
+  }
+  .past-entry-body {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #3a5a6b;
+    white-space: pre-wrap;
+    max-height: 80px;
+    overflow: hidden;
+    position: relative;
+  }
+  .past-entry-body::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 24px;
+    background: linear-gradient(transparent, var(--past-bg));
+  }
+  .past-empty {
+    padding: 20px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: #8aacbf;
+    font-style: italic;
+  }
+
+  /* ── CALENDAR TAB ── */
+  .cal-wrap { padding: 16px; }
+  .cal-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .cal-nav-btn {
+    background: none; border: 1px solid var(--border);
+    border-radius: 8px; width: 36px; height: 36px;
+    font-size: 18px; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-month-label {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 18px;
+    color: var(--ink);
+    letter-spacing: 0.08em;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 4px 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .cal-day {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s;
+  }
+  .cal-day:active { background: var(--paper2); }
+  .cal-day.empty { pointer-events: none; }
+  .cal-day.today {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+  }
+  .cal-day.has-entry::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+  .cal-day.today.has-entry::after { background: #ffd; }
+  .cal-day.other-month { color: #ccc; }
+
+  /* Entry list for calendar */
+  .entry-list { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .entry-list-item {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+  .entry-list-item:active { background: var(--paper2); }
+  .entry-list-date {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .entry-list-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .entry-list-preview {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── ENTRY DETAIL VIEW ── */
+  #detail-view {
+    position: fixed; inset: 0;
+    background: var(--paper);
+    z-index: 50;
+    display: flex; flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  #detail-view.open { transform: translateX(0); }
+  .detail-header {
+    background: var(--ink);
+    padding: env(safe-area-inset-top, 12px) 20px 14px;
+    padding-top: max(env(safe-area-inset-top), 12px);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .back-btn {
+    background: none; border: none;
+    color: var(--gold); font-size: 22px;
+    cursor: pointer; line-height: 1;
+  }
+  .detail-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 17px;
+    color: var(--paper);
+    flex: 1;
+  }
+  .detail-content { flex: 1; overflow-y: auto; padding: 20px 16px; }
+  .detail-date-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .detail-body {
+    font-size: 15px;
+    line-height: 2;
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+
+  /* ── LOADING / TOAST ── */
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: rgba(26,18,8,0.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .loading-overlay.visible { opacity: 1; pointer-events: all; }
+  .loading-spinner {
+    width: 40px; height: 40px;
+    border: 3px solid #3a2810;
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed;
+    bottom: max(env(safe-area-inset-bottom, 16px), 16px);
+    left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--ink);
+    color: var(--gold);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13px;
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: 1px solid #3a2810;
+    white-space: nowrap;
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    z-index: 300;
+    letter-spacing: 0.06em;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Settings panel */
+  #settings-panel {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 80;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  #settings-panel.open { opacity: 1; pointer-events: all; }
+  .settings-sheet {
+    background: #1a150e;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 24px max(env(safe-area-inset-bottom),24px);
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  #settings-panel.open .settings-sheet { transform: translateY(0); }
+  .settings-handle {
+    width: 36px; height: 4px;
+    background: #3a3020;
+    border-radius: 2px;
+    margin: 0 auto 8px;
+  }
+  .settings-title {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 18px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+  .settings-row { display: flex; flex-direction: column; gap: 6px; }
+  .settings-row label { font-size: 11px; color: #6a5a40; letter-spacing: 0.12em; text-transform: uppercase; }
+  .settings-row input {
+    background: #0e0c07;
+    border: 1px solid #3a3020;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #e8d8b8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    width: 100%;
+  }
+  .settings-row input:focus { border-color: var(--gold); }
+  .settings-save-btn {
+    padding: 13px;
+    background: var(--accent);
+    color: #fff;
+    border: none; border-radius: 10px;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 15px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+  }
+
+  /* Status text */
+  .status-text {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 8px;
+    font-style: italic;
+  }
+
+  /* Scrollbar */
+  .content::-webkit-scrollbar { width: 4px; }
+  .content::-webkit-scrollbar-track { background: transparent; }
+  .content::-webkit-scrollbar-thumb { background: #d4c9b8; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-logo">📔 日記</div>
+  <div class="setup-sub">Notion連携 · 個人用日記アプリ</div>
+  <div class="setup-card">
+    <div>
+      <div class="setup-label">Notion API キー</div>
+      <input class="setup-input" id="setup-token" type="password" placeholder="secret_xxxxxxxxxx...">
+      <div class="setup-hint">Notion → 設定 → インテグレーション → 内部インテグレーション から取得</div>
+    </div>
+    <div>
+      <div class="setup-label">データベースID（過去の10年日記）</div>
+      <input class="setup-input" id="setup-dbid" type="text" placeholder="40f77fd97e4649f6bf659914b9fd52e3">
+      <div class="setup-hint">URLから抽出: notion.so/xxxxx?v=... の「xxxxx」部分（ハイフン除く32文字）</div>
+    </div>
+    <button class="setup-btn" id="setup-btn">接続して始める</button>
+  </div>
+  <div class="setup-help">
+    このアプリはあなたのNotionに直接書き込みます。<br>
+    設定はこのデバイスにのみ保存されます。
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="hidden">
+  <div class="app-header">
+    <div>
+      <div class="header-title">📔 日記</div>
+      <div class="header-date" id="header-date"></div>
+    </div>
+    <button class="settings-btn" id="settings-open-btn">⚙️</button>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="today"><span>✏️</span>今日</button>
+    <button class="tab-btn" data-tab="calendar"><span>📅</span>カレンダー</button>
+  </div>
+
+  <div class="content" id="tab-today">
+    <div class="today-wrap">
+      <div class="today-date-label" id="today-label"></div>
+
+      <!-- Today's entry -->
+      <div class="entry-card">
+        <div class="entry-card-header">
+          <span class="entry-card-icon">✍️</span>
+          <input class="entry-card-title-input" id="title-input" type="text" placeholder="タイトル（例：諒さんと神保町）">
+        </div>
+        <div class="memo-area">
+          <textarea class="memo-textarea" id="memo-input" placeholder="今日のできごとを書く…"></textarea>
+        </div>
+      </div>
+
+      <button class="save-btn" id="save-btn">Notionに保存する</button>
+      <div class="status-text" id="status-text"></div>
+
+      <!-- Past section -->
+      <div class="past-section" id="past-section">
+        <div class="past-section-header">
+          <span>🕰️</span>
+          <div class="past-section-title">去年の今日</div>
+          <div class="past-year-badge" id="past-year-badge">…</div>
+        </div>
+        <div id="past-entries-container">
+          <div class="past-empty">読み込み中…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content hidden" id="tab-calendar">
+    <div class="cal-wrap">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" id="cal-prev">‹</button>
+        <div class="cal-month-label" id="cal-month-label"></div>
+        <button class="cal-nav-btn" id="cal-next">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="entry-list" id="entry-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div id="detail-view">
+  <div class="detail-header">
+    <button class="back-btn" id="back-btn">‹</button>
+    <div class="detail-title" id="detail-title"></div>
+  </div>
+  <div class="detail-content">
+    <div class="detail-date-badge" id="detail-date"></div>
+    <div class="detail-body" id="detail-body"></div>
+  </div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div id="settings-panel">
+  <div class="settings-sheet">
+    <div class="settings-handle"></div>
+    <div class="settings-title">⚙️ 設定</div>
+    <div class="settings-row">
+      <label>Notion API キー</label>
+      <input id="settings-token" type="password" placeholder="secret_xxxxxxxxxx">
+    </div>
+    <div class="settings-row">
+      <label>データベースID</label>
+      <input id="settings-dbid" type="text" placeholder="40f77fd9...">
+    </div>
+    <button class="settings-save-btn" id="settings-save-btn">保存する</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const PROXY = 'https://api.anthropic.com/v1/messages'; // Not used directly; Notion calls go through fetch
+
+// Storage helpers
+const store = {
+  get: k => localStorage.getItem(k),
+  set: (k, v) => localStorage.setItem(k, v),
+};
+
+let notionToken = store.get('notion_token') || '';
+let databaseId = store.get('notion_dbid') || '40f77fd97e4649f6bf659914b9fd52e3';
+
+// ── DATE HELPERS ─────────────────────────────────────────────────────────────
+const today = new Date();
+const todayStr = today.toISOString().slice(0, 10); // YYYY-MM-DD
+
+function fmt(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const dow = ['日','月','火','水','木','金','土'][date.getDay()];
+  return `${y}年${m}月${d}日（${dow}）`;
+}
+
+function toISO(date) { return date.toISOString().slice(0, 10); }
+
+// ── NOTION API ───────────────────────────────────────────────────────────────
+async function notionQuery(filter, sorts) {
+  const dbIdClean = databaseId.replace(/-/g,'');
+  const formattedId = `${dbIdClean.slice(0,8)}-${dbIdClean.slice(8,12)}-${dbIdClean.slice(12,16)}-${dbIdClean.slice(16,20)}-${dbIdClean.slice(20)}`;
+  
+  const body = {};
+  if (filter) body.filter = filter;
+  if (sorts) body.sorts = sorts;
+  body.page_size = 20;
+
+  const res = await fetch(`https://api.notion.com/v1/databases/${formattedId}/query`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${notionToken}`,
+      'Content-Type': 'application/json',
+      'Notion-Version': '2022-06-28'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`Notion API ${res.status}`);
+  return res.json();
+}
+
+async function notionCreate(title, memo, dateStr) {
+  const dbIdClean = databaseId.replace(/-/g,'');
+  const formattedId = `${dbIdClean.slice(0,8)}-${dbIdClean.slice(8,12)}-${dbIdClean.slice(12,16)}-${dbIdClean.slice(16,20)}-${dbIdClean.slice(20)}`;
+
+  const body = {
+    parent: { database_id: formattedId },
+    properties: {
+      'タイトル': { title: [{ text: { content: title } }] },
+      'メモ': { rich_text: [{ text: { content: memo } }] },
+      '日付': { date: { start: dateStr } }
+    }
+  };
+
+  const res = await fetch('https://api.notion.com/v1/pages', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${notionToken}`,
+      'Content-Type': 'application/json',
+      'Notion-Version': '2022-06-28'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `Notion API ${res.status}`);
+  }
+  return res.json();
+}
+
+// Extract text from Notion rich_text
+function extractText(richText) {
+  if (!richText || !richText.length) return '';
+  return richText.map(t => t.plain_text || '').join('');
+}
+
+// Parse Notion page to entry object
+function parsePage(page) {
+  const props = page.properties || {};
+  return {
+    id: page.id,
+    title: extractText(props['タイトル']?.title),
+    memo: extractText(props['メモ']?.rich_text),
+    date: props['日付']?.date?.start || '',
+    url: page.url,
+  };
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────────────────────
+const loading = document.getElementById('loading');
+const toast = document.getElementById('toast');
+let toastTimer = null;
+
+function showLoading() { loading.classList.add('visible'); }
+function hideLoading() { loading.classList.remove('visible'); }
+
+function showToast(msg, duration = 2500) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// ── SETUP SCREEN ─────────────────────────────────────────────────────────────
+function checkSetup() {
+  if (notionToken && databaseId) {
+    document.getElementById('setup-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    initApp();
+  }
+}
+
+document.getElementById('setup-btn').addEventListener('click', () => {
+  const token = document.getElementById('setup-token').value.trim();
+  const dbid = document.getElementById('setup-dbid').value.trim().replace(/-/g,'');
+  if (!token || !dbid) { showToast('⚠️ 両方入力してください'); return; }
+  notionToken = token;
+  databaseId = dbid;
+  store.set('notion_token', token);
+  store.set('notion_dbid', dbid);
+  document.getElementById('setup-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  initApp();
+});
+
+// ── SETTINGS PANEL ───────────────────────────────────────────────────────────
+document.getElementById('settings-open-btn').addEventListener('click', () => {
+  document.getElementById('settings-token').value = notionToken;
+  document.getElementById('settings-dbid').value = databaseId;
+  document.getElementById('settings-panel').classList.add('open');
+});
+document.getElementById('settings-panel').addEventListener('click', e => {
+  if (e.target === document.getElementById('settings-panel'))
+    document.getElementById('settings-panel').classList.remove('open');
+});
+document.getElementById('settings-save-btn').addEventListener('click', () => {
+  notionToken = document.getElementById('settings-token').value.trim();
+  databaseId = document.getElementById('settings-dbid').value.trim().replace(/-/g,'');
+  store.set('notion_token', notionToken);
+  store.set('notion_dbid', databaseId);
+  document.getElementById('settings-panel').classList.remove('open');
+  showToast('✅ 設定を保存しました');
+  loadPastEntries();
+  loadCalendar();
+});
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.getElementById('tab-today').classList.toggle('hidden', tab !== 'today');
+    document.getElementById('tab-calendar').classList.toggle('hidden', tab !== 'calendar');
+    if (tab === 'calendar') renderCalendar(calYear, calMonth);
+  });
+});
+
+// ── TODAY TAB ────────────────────────────────────────────────────────────────
+document.getElementById('today-label').textContent = fmt(today);
+document.getElementById('header-date').textContent = todayStr;
+
+document.getElementById('save-btn').addEventListener('click', async () => {
+  const title = document.getElementById('title-input').value.trim();
+  const memo = document.getElementById('memo-input').value.trim();
+  if (!title && !memo) { showToast('⚠️ タイトルか本文を入力してください'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  showLoading();
+  document.getElementById('status-text').textContent = '';
+
+  try {
+    await notionCreate(title || '（無題）', memo, todayStr);
+    showToast('✅ Notionに保存しました！');
+    document.getElementById('title-input').value = '';
+    document.getElementById('memo-input').value = '';
+    // Reload calendar cache
+    calEntries = null;
+    loadCalendar();
+  } catch(e) {
+    showToast('❌ 保存失敗: ' + e.message, 4000);
+    document.getElementById('status-text').textContent = 'エラー: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    hideLoading();
+  }
+});
+
+// ── PAST ENTRIES ─────────────────────────────────────────────────────────────
+async function loadPastEntries() {
+  const container = document.getElementById('past-entries-container');
+  const yearBadge = document.getElementById('past-year-badge');
+  container.innerHTML = '<div class="past-empty">読み込み中…</div>';
+
+  // Look back up to 5 years
+  const years = [];
+  for (let i = 1; i <= 5; i++) {
+    const d = new Date(today);
+    d.setFullYear(d.getFullYear() - i);
+    years.push({ year: today.getFullYear() - i, date: toISO(d) });
+  }
+
+  const found = [];
+  try {
+    for (const { year, date } of years) {
+      const data = await notionQuery({
+        property: '日付',
+        date: { equals: date }
+      });
+      if (data.results && data.results.length > 0) {
+        data.results.forEach(p => found.push({ ...parsePage(p), year }));
+      }
+    }
+  } catch(e) {
+    container.innerHTML = `<div class="past-empty">読み込みエラー: ${e.message}</div>`;
+    return;
+  }
+
+  if (found.length === 0) {
+    yearBadge.textContent = '記録なし';
+    container.innerHTML = '<div class="past-empty">過去の記録がありません</div>';
+    return;
+  }
+
+  yearBadge.textContent = found.map(f => f.year + '年').join('・');
+  container.innerHTML = '';
+  found.forEach(entry => {
+    const div = document.createElement('div');
+    div.className = 'past-entry';
+    div.innerHTML = `
+      <div class="past-entry-meta">${entry.date} · ${entry.year}年</div>
+      <div class="past-entry-title">${entry.title || '（無題）'}</div>
+      ${entry.memo ? `<div class="past-entry-body">${entry.memo}</div>` : ''}
+    `;
+    div.addEventListener('click', () => openDetail(entry));
+    container.appendChild(div);
+  });
+}
+
+// ── DETAIL VIEW ──────────────────────────────────────────────────────────────
+function openDetail(entry) {
+  document.getElementById('detail-title').textContent = entry.title || '（無題）';
+  document.getElementById('detail-date').textContent = entry.date;
+  document.getElementById('detail-body').textContent = entry.memo || '（本文なし）';
+  document.getElementById('detail-view').classList.add('open');
+}
+
+document.getElementById('back-btn').addEventListener('click', () => {
+  document.getElementById('detail-view').classList.remove('open');
+});
+
+// ── CALENDAR TAB ─────────────────────────────────────────────────────────────
+let calYear = today.getFullYear();
+let calMonth = today.getMonth(); // 0-indexed
+let calEntries = null; // cached
+
+async function loadCalendar() {
+  calEntries = null;
+  if (document.getElementById('tab-calendar').classList.contains('hidden')) return;
+  renderCalendar(calYear, calMonth);
+}
+
+async function fetchMonthEntries(year, month) {
+  const start = `${year}-${String(month+1).padStart(2,'0')}-01`;
+  const lastDay = new Date(year, month+1, 0).getDate();
+  const end = `${year}-${String(month+1).padStart(2,'0')}-${lastDay}`;
+  
+  const data = await notionQuery({
+    and: [
+      { property: '日付', date: { on_or_after: start } },
+      { property: '日付', date: { on_or_before: end } }
+    ]
+  }, [{ property: '日付', direction: 'descending' }]);
+  
+  return (data.results || []).map(parsePage);
+}
+
+async function renderCalendar(year, month) {
+  document.getElementById('cal-month-label').textContent = `${year}年${month+1}月`;
+  
+  const grid = document.getElementById('cal-grid');
+  const entryList = document.getElementById('entry-list');
+  grid.innerHTML = '';
+  entryList.innerHTML = '<div class="status-text">読み込み中…</div>';
+
+  // Day headers
+  ['日','月','火','水','木','金','土'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  // Fetch entries
+  let entries = [];
+  try {
+    entries = await fetchMonthEntries(year, month);
+    calEntries = entries;
+  } catch(e) {
+    entryList.innerHTML = `<div class="status-text">エラー: ${e.message}</div>`;
+  }
+
+  const entryDates = new Set(entries.map(e => e.date));
+
+  // Build calendar grid
+  const firstDay = new Date(year, month, 1).getDay();
+  const lastDate = new Date(year, month+1, 0).getDate();
+  
+  for (let i = 0; i < firstDay; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day empty';
+    grid.appendChild(el);
+  }
+
+  for (let d = 1; d <= lastDate; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    if (dateStr === todayStr) el.classList.add('today');
+    if (entryDates.has(dateStr)) el.classList.add('has-entry');
+    el.textContent = d;
+    el.addEventListener('click', () => {
+      const dayEntries = entries.filter(e => e.date === dateStr);
+      showDayEntries(dayEntries, dateStr);
+    });
+    grid.appendChild(el);
+  }
+
+  // Show this month's entries list
+  showDayEntries(entries, null);
+}
+
+function showDayEntries(entries, dateStr) {
+  const entryList = document.getElementById('entry-list');
+  if (entries.length === 0) {
+    entryList.innerHTML = `<div class="status-text">${dateStr ? fmt(new Date(dateStr + 'T00:00:00')) + ' の記録なし' : 'この月の記録はありません'}</div>`;
+    return;
+  }
+  entryList.innerHTML = '';
+  entries.forEach(e => {
+    const item = document.createElement('div');
+    item.className = 'entry-list-item';
+    item.innerHTML = `
+      <div class="entry-list-date">${e.date}</div>
+      <div class="entry-list-title">${e.title || '（無題）'}</div>
+      ${e.memo ? `<div class="entry-list-preview">${e.memo}</div>` : ''}
+    `;
+    item.addEventListener('click', () => openDetail(e));
+    entryList.appendChild(item);
+  });
+}
+
+document.getElementById('cal-prev').addEventListener('click', () => {
+  calMonth--;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  calEntries = null;
+  renderCalendar(calYear, calMonth);
+});
+document.getElementById('cal-next').addEventListener('click', () => {
+  calMonth++;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  calEntries = null;
+  renderCalendar(calYear, calMonth);
+});
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+function initApp() {
+  loadPastEntries();
+}
+
+// On load
+checkSetup();
+</script>
+</body>
+</html>
